@@ -43,15 +43,18 @@ export function AccountPanel(p: Props) {
     return (
       <section className="card">
         <div className="card-head">
-          <h2>Мой счёт</h2>
+          <h2>Депозит / Вывод</h2>
         </div>
         <div className="empty">
+          <svg className="empty-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+          </svg>
           <p className="lead">Подключите кошелёк, чтобы вносить и выводить токены</p>
-          <p className="small">Phantom → Settings → Developer Settings → Testnet Mode → Solana Devnet</p>
-          <div className="row-wrap" style={{ marginTop: 16 }}>
-            <button onClick={() => p.connect("injected")}>Подключить Phantom</button>
+          <div className="row-wrap">
+            <button className="secondary wide" onClick={() => p.connect("injected")}>Подключить Phantom</button>
             {import.meta.env.DEV && (
-              <button className="secondary" onClick={() => p.connect("dev")}>Войти тестовым кошельком</button>
+              <button className="secondary wide" onClick={() => p.connect("dev")}>Тестовый кошелёк</button>
             )}
           </div>
         </div>
@@ -62,7 +65,7 @@ export function AccountPanel(p: Props) {
   if (!u) {
     return (
       <section className="card">
-        <div className="card-head"><h2>Мой счёт</h2></div>
+        <div className="card-head"><h2>Депозит / Вывод</h2></div>
         <div style={{ display: "grid", gap: 8 }}>
           <div className="skeleton" />
           <div className="skeleton" />
@@ -95,45 +98,33 @@ export function AccountPanel(p: Props) {
   return (
     <section className="card">
       <div className="card-head">
-        <div>
-          <h2>Мой счёт</h2>
-          <p className="sub">
-            {p.isAdmin ? "Кошелёк админа: получает комиссию 1% с депозитов" : u.card ? "Карточка создана — можно вносить и выводить" : "Новый пользователь: два шага"}
-          </p>
-        </div>
+        <h2>Депозит / Вывод</h2>
       </div>
 
       <dl className="balances">
         <div>
-          <dt>Мои {p.symbol}</dt>
+          <dt>Кошелёк</dt>
           <dd title={amountPair(u.tokens, dec).exact}>{shortAmount(u.tokens, dec)}</dd>
         </div>
         <div>
-          <dt>Мои shares</dt>
+          <dt>Shares</dt>
           <dd title={amountPair(u.shares, dec).exact}>{shortAmount(u.shares, dec)}</dd>
         </div>
         <div>
-          <dt>{v.inMarket ? "Стоили до рынка" : "Стоят сейчас"}</dt>
+          <dt>{v.inMarket ? "Стоили" : "Стоят"}</dt>
           <dd title={amountPair(worth, dec).exact}>{shortAmount(worth, dec)} <span className="unit muted small">{p.symbol}</span></dd>
         </div>
       </dl>
-      <p className="small faint" style={{ margin: "0 0 16px" }}>
-        SOL на комиссии сети: {u.sol.toFixed(4)}
-        {u.card && <> · по карточке внесено (net) {T(u.card.deposited)}</>}
-      </p>
 
       {needsFunds && !p.isAdmin && (
         <p className="note">
-          Нужны тестовые SOL и {p.symbol}. Админ выполняет в папке 06-clmm-vault:
+          Нужны тестовые SOL и {p.symbol}. Админ:
           <br />
           <code>npm run faucet -- {w.publicKey.toBase58()}</code>
         </p>
       )}
       {p.isAdmin && (
-        <p className="note">
-          Это кошелёк админа: на его счёт идёт комиссия 1%, поэтому депозит с него контракт отклонит (AliasedAccount). Для роли
-          пользователя переключитесь на другой аккаунт в Phantom.
-        </p>
+        <p className="note">Кошелёк админа получает комиссию 1% и не может вносить сам. Для роли пользователя переключите аккаунт.</p>
       )}
 
       {p.isAdmin && !u.card ? null : !u.card ? (

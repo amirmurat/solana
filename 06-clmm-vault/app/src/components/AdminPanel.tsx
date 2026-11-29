@@ -143,10 +143,8 @@ export function AdminPanel(p: Props) {
   return (
     <section className="card">
       <div className="card-head">
-        <div>
-          <h2>Управление рынком</h2>
-          <p className="sub">Только админ vault. Каждый шаг — транзакция программы clmm_vault, которая через CPI вызывает Raydium.</p>
-        </div>
+        <h2>Управление рынком</h2>
+        <span className="tech">CPI → Raydium CLMM</span>
       </div>
 
       {!p.hasMarket && <p className="note">Рынок не подключён: в vault-config.json нет пула (npm run setup-market).</p>}

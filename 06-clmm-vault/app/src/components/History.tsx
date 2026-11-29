@@ -35,7 +35,7 @@ export function History(p: Props) {
       let list: HistoryItem[] | null = null;
       for (let n = 0; n < 4 && alive && !list; n++) {
         try {
-          list = await loadSignatures(p.connection, p.vaultState);
+          list = await loadSignatures(p.connection, p.vaultState, 6);
         } catch (e) {
           if (!is429(e) || n === 3) return alive && setError(describeError(e));
           await sleep(3000 * (n + 1));
@@ -70,12 +70,9 @@ export function History(p: Props) {
   return (
     <section className="card">
       <div className="card-head">
-        <div>
-          <h2>История на блокчейне</h2>
-          <p className="sub">Последние транзакции vault · каждую можно открыть в Solana Explorer</p>
-        </div>
+        <h2>История</h2>
         <a className="small" href={p.explorer("address", p.vaultState.toBase58())} target="_blank" rel="noreferrer">
-          Открыть все в Explorer ↗
+          Все ↗
         </a>
       </div>
       {error && <p className="bad small">{error}</p>}
