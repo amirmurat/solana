@@ -17,6 +17,18 @@ const CONTRACT_ERRORS: Record<string, string> = {
   SlippageExceeded: "Состояние vault изменилось, и вы получили бы меньше показанного. Обновите страницу и повторите.",
   InMarket: "Деньги vault сейчас в рынке (Raydium). Внесение и вывод откроются после sync_vault.",
   AccountNotInitialized: "Нужный аккаунт ещё не создан (карточка или токен-аккаунт). Обновите страницу.",
+  // Рынок (недели 12–13)
+  PairNotSet: "У vault не задан второй токен пары (add_pair_token).",
+  SameToken: "Второй токен пары совпадает с токеном vault.",
+  WrongPool: "Пул или его аккаунты не от пары токенов этого vault.",
+  TokenBNotZero: "В vault ещё есть второй токен: сначала обменяйте его обратно, потом sync_vault.",
+  SwapTooLarge: "За один swap можно продать не больше 50% токена vault.",
+  InvalidTickRange: "Нижняя граница диапазона должна быть ниже верхней.",
+  PositionAlreadyOpen: "У vault уже есть открытая позиция — сначала закройте её.",
+  NoOpenPosition: "У vault нет открытой позиции (или это чужая позиция).",
+  PositionOpen: "Позиция ещё открыта: закройте её перед sync_vault.",
+  // Raydium CLMM
+  TooLittleOutputReceived: "Цена в пуле сдвинулась больше чем на 1% (slippage). Обновите котировку и повторите.",
 };
 
 /** Имя ошибки Anchor (например "InMarket") из того, что бросил `.rpc()`. */
@@ -42,7 +54,9 @@ export function describeError(err: any): string {
   }
   // SPL Token: custom program error 0x1 = InsufficientFunds
   if (/custom program error: 0x1\b/.test(text)) return "Не хватает токенов на балансе.";
-  if (/too many requests/i.test(text)) return "Devnet RPC просит подождать (лимит запросов). Попробуйте через минуту.";
+  if (/too many requests|rate limit|\b429\b/i.test(text)) {
+    return "Публичный devnet RPC упёрся в лимит запросов (429). Подождите 10–20 секунд и повторите; для демо лучше свой RPC (VITE_RPC_URL в app/.env.local).";
+  }
   if (/blockhash not found|block height exceeded/i.test(text)) return "Транзакция не успела пройти. Попробуйте ещё раз.";
   if (err?.name === "TokenAccountNotFoundError") {
     return "Аккаунт токена не найден в devnet. Проверьте app/src/vault-config.json (админ: npm run setup-demo).";

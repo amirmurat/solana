@@ -21,6 +21,12 @@ function key(value: string): PublicKey | null {
  */
 export const PROGRAM_ID = key(cfg.programId);
 export const TOKEN_MINT = key(cfg.tokenMint);
+
+// Демо-рынок (npm run setup-market): второй токен пары и пул Raydium CLMM. Нет — панель рынка скрыта.
+const market = cfg as typeof cfg & { tokenMintB?: string; tokenSymbolB?: string; poolId?: string };
+export const TOKEN_MINT_B = key(market.tokenMintB ?? "");
+export const TOKEN_SYMBOL_B: string = market.tokenSymbolB ?? "TOKEN_B";
+export const POOL_ID = key(market.poolId ?? "");
 export const CONFIGURED = PROGRAM_ID !== null && TOKEN_MINT !== null;
 
 export const EXPLORER = (kind: "tx" | "address", id: string) =>

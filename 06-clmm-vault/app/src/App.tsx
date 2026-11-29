@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionForm, type Preview } from "./components/ActionForm";
-import { CONFIGURED, EXPLORER, PROGRAM_ID, TOKEN_MINT, TOKEN_SYMBOL } from "./config";
+import { MarketPanel } from "./components/MarketPanel";
+import { CONFIGURED, EXPLORER, POOL_ID, PROGRAM_ID, TOKEN_MINT, TOKEN_MINT_B, TOKEN_SYMBOL, TOKEN_SYMBOL_B } from "./config";
 import { formatAmount } from "./lib/amount";
 import type { UserView, VaultView } from "./lib/client";
 import { describeError } from "./lib/errors";
 import { blockedActions } from "./lib/guards";
 import { quoteDeposit, quoteWithdraw, sharePrice } from "./lib/math";
-import { client as vaultClient } from "./lib/vault";
+import { connection, client as vaultClient } from "./lib/vault";
 import { connectInjected, devWallet, hasInjectedWallet, onInjectedEvent, type BrowserWallet } from "./lib/wallet";
 
 const MIN_SOL = 0.005; // примерно на карточку и пару токен-аккаунтов
@@ -34,6 +35,7 @@ export default function App() {
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(null);
+  const [version, setVersion] = useState(0); // после каждого действия панель рынка перечитывает пул
 
   const walletRef = useRef<BrowserWallet | null>(null);
   walletRef.current = wallet;
@@ -116,6 +118,7 @@ export default function App() {
       return false;
     } finally {
       setBusy(false);
+      setVersion((x) => x + 1);
       await refresh();
     }
   }
@@ -242,6 +245,25 @@ export default function App() {
         )}
       </section>
 
+      {vault?.pairSet && TOKEN_MINT_B && POOL_ID && (
+        <MarketPanel
+          connection={connection}
+          programId={PROGRAM_ID!}
+          mintA={TOKEN_MINT!}
+          mintB={TOKEN_MINT_B}
+          poolId={POOL_ID}
+          symbolA={TOKEN_SYMBOL}
+          symbolB={TOKEN_SYMBOL_B}
+          decimals={dec}
+          wallet={wallet}
+          isAdmin={isAdmin}
+          busy={busy}
+          version={version}
+          run={run}
+          explorer={EXPLORER}
+        />
+      )}
+
       {vault && (
         <section className="card">
           <h2>Мой счёт</h2>
@@ -367,8 +389,8 @@ export default function App() {
       )}
 
       <footer className="muted small">
-        Swap, позицию Raydium и sync_vault админ выполняет скриптами и тестами (недели 12–13); сайт показывает режим и
-        блокирует кнопки, пока деньги в рынке.
+        Деньги vault ходят в рынок только по решению админа (swap, позиция Raydium CLMM, sync_vault — недели 12–13).
+        Пока они в рынке, внесение и вывод закрыты контрактом, сайт объясняет почему.
       </footer>
     </div>
   );

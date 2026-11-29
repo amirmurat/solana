@@ -9,6 +9,7 @@
     "create-pool": "ts-node scripts/create-clmm-pool.ts",
     "devnet": "ts-node scripts/devnet.ts",
     "setup-demo": "ts-node scripts/setup-demo-vault.ts",
+    "setup-market": "ts-node scripts/setup-demo-market.ts",
     "faucet": "ts-node scripts/faucet.ts"
   },
   "dependencies": {

@@ -122,7 +122,9 @@ describe("describeError", () => {
   });
   it("у каждой ошибки из IDL, которую видит пользователь, есть текст (а не код)", () => {
     const userFacing = ["Unauthorized", "VaultPaused", "ZeroAmount", "BelowMinimum", "SharesTooSmall", "InvalidAccounting",
-      "CardHasDeposits", "AliasedAccount", "WithdrawTooSmall", "InsufficientShares", "SlippageExceeded", "InMarket"];
+      "CardHasDeposits", "AliasedAccount", "WithdrawTooSmall", "InsufficientShares", "SlippageExceeded", "InMarket",
+      // админка рынка (недели 12–13)
+      "PairNotSet", "WrongPool", "TokenBNotZero", "SwapTooLarge", "InvalidTickRange", "PositionAlreadyOpen", "NoOpenPosition", "PositionOpen"];
     const names = idl.errors.map((e) => e.name);
     for (const n of userFacing) {
       expect(names).toContain(n);
@@ -134,12 +136,17 @@ describe("describeError", () => {
     expect(idl.errors.find((e) => e.name === "InMarket")?.code).toBe(6014);
   });
   it("неизвестная ошибка контракта показывает имя", () => {
-    expect(describeError({ error: { errorCode: { code: "WrongPool" } } })).toMatch(/WrongPool/);
+    expect(describeError({ error: { errorCode: { code: "SomeFutureError" } } })).toMatch(/SomeFutureError/);
+  });
+  it("ошибка Raydium из логов CPI — тоже понятный текст", () => {
+    const logs = ["Program log: AnchorError occurred. Error Code: TooLittleOutputReceived. Error Number: 6022."];
+    expect(describeError({ message: "x", logs })).toMatch(/slippage/);
   });
   it("кошелёк, SOL, лимиты, таймаут", () => {
     expect(describeError({ code: 4001, message: "User rejected the request." })).toMatch(/отменили/);
     expect(describeError({ message: "Attempt to debit an account but found no record of a prior credit." })).toMatch(/SOL/);
     expect(describeError({ message: "429 Too Many Requests" })).toMatch(/лимит/);
+    expect(describeError({ message: '429 : {"error":{"code": 429, "message":"Connection rate limits exceeded"}}' })).toMatch(/лимит/);
     expect(describeError({ message: "Blockhash not found" })).toMatch(/ещё раз/);
     const t = describeError({ message: "Transaction was not confirmed in 30.00 seconds. Check signature 3wGx429LTg" });
     expect(t).toMatch(/могла пройти/);
