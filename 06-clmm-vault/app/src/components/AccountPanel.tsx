@@ -48,7 +48,7 @@ export function AccountPanel(p: Props) {
         <div className="empty">
           <p className="lead">Подключите кошелёк, чтобы вносить и выводить токены</p>
           <p className="small">Phantom → Settings → Developer Settings → Testnet Mode → Solana Devnet</p>
-          <div className="row-wrap" style={{ justifyContent: "center", marginTop: 16 }}>
+          <div className="row-wrap" style={{ marginTop: 16 }}>
             <button onClick={() => p.connect("injected")}>Подключить Phantom</button>
             {import.meta.env.DEV && (
               <button className="secondary" onClick={() => p.connect("dev")}>Войти тестовым кошельком</button>
