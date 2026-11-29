@@ -29,8 +29,9 @@ const TRADE_AMOUNT = 1000n * 1_000_000n;
 type StepState = "done" | "current" | "open" | "locked";
 
 /** Недоступные и выполненные шаги — компактная строка; доступные раскрыты с пояснением и действием. */
-function Step(p: { n: number; title: string; tech: string; state: StepState; why?: string; children?: React.ReactNode }) {
+function Step(p: { n: number; title: string; tech: string; state: StepState; why?: string; showAll?: boolean; children?: React.ReactNode }) {
   const expanded = p.state === "current" || p.state === "open";
+  if (!expanded && !p.showAll) return null; // недоступные шаги прячем, пока не попросят «Все шаги»
   return (
     <li className={`step ${p.state} ${expanded ? "" : "compact"}`} aria-current={p.state === "current" ? "step" : undefined}>
       <div className="num">{p.state === "done" ? "✓" : p.n}</div>
@@ -64,6 +65,7 @@ export function AdminPanel(p: Props) {
   const [closedOnce, setClosedOnce] = useState(false); // после «Закрыть позицию» следующий шаг — выход
   const [swapTouched, setSwapTouched] = useState(false); // ошибку ввода показываем после blur / нажатия, не во время набора
   const [confirmPause, setConfirmPause] = useState(false);
+  const [showAll, setShowAll] = useState(false); // список всех 6 шагов — по запросу
   const swapId = useId();
   const quoteId = useRef(0);
 
@@ -172,6 +174,7 @@ export function AdminPanel(p: Props) {
       {v && (
         <ol className="steps">
           <Step
+            showAll={showAll}
             n={1}
             title={`Swap ${p.symbolA} → ${p.symbolB}`}
             tech="swap(amount_in, min_out, a_to_b)"
@@ -236,6 +239,7 @@ export function AdminPanel(p: Props) {
           </Step>
 
           <Step
+            showAll={showAll}
             n={2}
             title="Открыть позицию в CLMM"
             tech="open_position(tick_lower, tick_upper, …)"
@@ -270,6 +274,7 @@ export function AdminPanel(p: Props) {
           </Step>
 
           <Step
+            showAll={showAll}
             n={3}
             title="Трейдеры торгуют в пуле"
             tech="Raydium swap (кошелёк админа)"
@@ -282,6 +287,7 @@ export function AdminPanel(p: Props) {
           </Step>
 
           <Step
+            showAll={showAll}
             n={4}
             title="Собрать комиссии"
             tech="collect_fees → total_fees_a/b"
@@ -294,6 +300,7 @@ export function AdminPanel(p: Props) {
           </Step>
 
           <Step
+            showAll={showAll}
             n={5}
             title="Закрыть позицию"
             tech="close_position"
@@ -312,6 +319,7 @@ export function AdminPanel(p: Props) {
           </Step>
 
           <Step
+            showAll={showAll}
             n={6}
             title="Выйти из рынка"
             tech="swap(all B → A) + sync_vault — одна транзакция"
@@ -330,10 +338,15 @@ export function AdminPanel(p: Props) {
           </Step>
         </ol>
       )}
+      {v && (
+        <button type="button" className="link" style={{ marginTop: 8 }} aria-expanded={showAll} onClick={() => setShowAll((x) => !x)}>
+          {showAll ? "Скрыть остальные шаги" : "Все шаги сценария (6)"}
+        </button>
+      )}
 
       <div className="row-wrap" style={{ marginTop: 16 }}>
         <span className="muted small">
-          Пауза выключает депозиты и новые карточки, вывод остаётся. <span className="tech">set_paused</span>
+          Пауза: депозиты выключены, вывод работает.
         </span>
         <span className="spacer" />
         {p.vault.paused ? (

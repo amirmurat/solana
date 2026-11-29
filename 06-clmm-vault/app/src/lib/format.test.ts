@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, shortAmount } from "./format";
+import { ago, compactAmount, shortAmount } from "./format";
 
 const n = (s: string) => s.replace(/ /g, " ");
 
@@ -16,6 +16,15 @@ describe("shortAmount", () => {
   });
   it("мало знаков после точки у токена", () => {
     expect(shortAmount(15n, 1)).toBe("1.5");
+  });
+});
+
+describe("compactAmount", () => {
+  it("большие суммы — K / M, маленькие — как shortAmount", () => {
+    expect(compactAmount(989_139_270_000n, 6)).toBe("989.13K");
+    expect(compactAmount(1_250_000_000_000n, 6)).toBe("1.25M");
+    expect(compactAmount(99_000_000n, 6)).toBe("99");
+    expect(compactAmount(100_000_000_000n, 6)).toBe("100K");
   });
 });
 

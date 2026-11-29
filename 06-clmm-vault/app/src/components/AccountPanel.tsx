@@ -1,7 +1,7 @@
 // «Мой счёт»: подключение → карточка → внести / вывести. Формулы превью — те же, что в контракте (lib/math.ts).
 import { useState } from "react";
 import type { UserView, VaultClient, VaultView } from "../lib/client";
-import { amountPair, shortAmount, shortKey } from "../lib/format";
+import { amountPair, compactAmount, shortAmount, shortKey } from "../lib/format";
 import { blockedActions } from "../lib/guards";
 import { quoteDeposit, quoteWithdraw } from "../lib/math";
 import type { BrowserWallet } from "../lib/wallet";
@@ -104,15 +104,15 @@ export function AccountPanel(p: Props) {
       <dl className="balances">
         <div>
           <dt>Кошелёк</dt>
-          <dd title={amountPair(u.tokens, dec).exact}>{shortAmount(u.tokens, dec)}</dd>
+          <dd title={amountPair(u.tokens, dec).exact}>{compactAmount(u.tokens, dec)}</dd>
         </div>
         <div>
           <dt>Shares</dt>
-          <dd title={amountPair(u.shares, dec).exact}>{shortAmount(u.shares, dec)}</dd>
+          <dd title={amountPair(u.shares, dec).exact}>{compactAmount(u.shares, dec)}</dd>
         </div>
         <div>
           <dt>{v.inMarket ? "Стоили" : "Стоят"}</dt>
-          <dd title={amountPair(worth, dec).exact}>{shortAmount(worth, dec)} <span className="unit muted small">{p.symbol}</span></dd>
+          <dd title={amountPair(worth, dec).exact}>{compactAmount(worth, dec)}</dd>
         </div>
       </dl>
 

@@ -217,7 +217,9 @@ export default function App() {
             <div className="desk-main">
               <ChartCard {...flowProps(vault)} />
               <FlowStrip {...flowProps(vault)} />
-              {isAdmin && wallet && (
+            </div>
+            <aside className="desk-side">
+              {isAdmin && wallet ? (
                 <AdminPanel
                   vault={vault}
                   market={market}
@@ -231,10 +233,9 @@ export default function App() {
                   run={run}
                   setPaused={(paused) => client.setPaused(wallet, paused)}
                 />
+              ) : (
+                <AccountPanel vault={vault} user={user} wallet={wallet} client={client} isAdmin={isAdmin} busy={busy} symbol={TOKEN_SYMBOL} run={run} connect={connect} />
               )}
-            </div>
-            <aside className="desk-side">
-              <AccountPanel vault={vault} user={user} wallet={wallet} client={client} isAdmin={isAdmin} busy={busy} symbol={TOKEN_SYMBOL} run={run} connect={connect} />
               <History
                 connection={connection}
                 vaultState={client.addresses.vaultState}

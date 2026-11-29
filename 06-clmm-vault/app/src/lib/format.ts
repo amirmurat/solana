@@ -18,6 +18,19 @@ export function shortAmount(raw: bigint, decimals: number): string {
   return (neg ? "−" : "") + grouped + (fraction ? "." + fraction : "");
 }
 
+/** Для узких ячеек: от 100 000 — «989.13K», от миллиона — «1.25M» (вниз, как контракт). */
+export function compactAmount(raw: bigint, decimals: number): string {
+  const whole = raw / 10n ** BigInt(decimals);
+  const cut = (value: bigint, div: bigint, suffix: string) => {
+    const hundredths = (value * 100n) / div; // два знака, округление вниз
+    const s = `${hundredths / 100n}.${(hundredths % 100n).toString().padStart(2, "0")}`.replace(/\.?0+$/, "");
+    return s + suffix;
+  };
+  if (whole >= 1_000_000n) return cut(whole, 1_000_000n, "M");
+  if (whole >= 100_000n) return cut(whole, 1_000n, "K");
+  return shortAmount(raw, decimals);
+}
+
 /** Короткое значение + точное (для title). */
 export const amountPair = (raw: bigint, decimals: number) => ({
   short: shortAmount(raw, decimals),
