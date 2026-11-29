@@ -98,16 +98,25 @@ export function History(p: Props) {
             const d = describeActions(it.actions);
             return (
               <li key={it.signature} className={it.failed ? "failed" : ""}>
-                <span className={`kind ${it.failed ? "failed" : d.kind}`} aria-hidden />
-                <div>
-                  <div className="what">{it.failed ? `Отклонено: ${d.text.toLowerCase()}` : d.text}</div>
-                  <div className="meta">
-                    {it.time ? ago(it.time) : "—"}
-                    {it.signer && <> · {who(it.signer)}</>}
-                  </div>
-                </div>
-                <a className="mono" href={p.explorer("tx", it.signature)} target="_blank" rel="noreferrer" aria-label={`Открыть транзакцию ${shortKey(it.signature)} в Explorer`}>
-                  {shortKey(it.signature)} ↗
+                <a
+                  className="row-link"
+                  href={p.explorer("tx", it.signature)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={it.actions.length ? `Инструкции: ${it.actions.join(", ")}` : undefined}
+                >
+                  <span className={`kind ${it.failed ? "failed" : d.kind}`} aria-hidden />
+                  <span className="body">
+                    <span className="what">{it.failed ? `Отклонено: ${d.text.toLowerCase()}` : d.text}</span>
+                    <span className="meta">
+                      {it.time ? ago(it.time) : "—"}
+                      {it.signer && <> · {who(it.signer)}</>}
+                    </span>
+                  </span>
+                  <span className="sig mono">
+                    {shortKey(it.signature)} <span aria-hidden>↗</span>
+                    <span className="sr-only"> — открыть в Solana Explorer</span>
+                  </span>
                 </a>
               </li>
             );

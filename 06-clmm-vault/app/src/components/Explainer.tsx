@@ -22,7 +22,14 @@ const Addr = ({ label, id, explorer }: { label: string; id: PublicKey; explorer:
 export function Explainer(p: Props) {
   return (
     <details className="explain">
-      <summary>Как это работает на Solana</summary>
+      <summary>
+        <span>Как это работает на Solana</span>
+        <span className="summary-hint" aria-hidden>
+          <svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </span>
+      </summary>
       <div className="explain-grid">
         <div>
           <b>1. Программа на Anchor</b>

@@ -60,7 +60,7 @@ export type ActionKind = "in" | "out" | "market" | "other";
 export function describeActions(actions: string[]): { kind: ActionKind; text: string } {
   if (actions.length === 0) return { kind: "other", text: "Транзакция с vault" };
   const has = (n: string) => actions.includes(n);
-  if (has("Swap") && has("SyncVault")) return { kind: "market", text: "Выход из рынка: swap B→A + sync_vault" };
+  if (has("Swap") && has("SyncVault")) return { kind: "market", text: "Выход из рынка" };
   const first = actions[0];
   const map: Record<string, { kind: ActionKind; text: string }> = {
     InitializeVault: { kind: "other", text: "Vault создан" },
@@ -76,7 +76,7 @@ export function describeActions(actions: string[]): { kind: ActionKind; text: st
     IncreaseLiquidity: { kind: "market", text: "Ликвидность добавлена" },
     CollectFees: { kind: "market", text: "Собраны комиссии позиции" },
     ClosePosition: { kind: "market", text: "Позиция закрыта" },
-    SyncVault: { kind: "market", text: "sync_vault: учёт пересчитан" },
+    SyncVault: { kind: "market", text: "Учёт vault пересчитан" },
   };
   return (first && map[first]) || { kind: "other", text: first };
 }
