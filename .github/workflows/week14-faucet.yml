@@ -12,6 +12,9 @@ on:
       amount:
         description: TOKEN_A amount
         default: '1000'
+      sol:
+        description: SOL to send (empty = 0.02 only if the wallet has < 0.01; max 2)
+        default: ''
   push:
     branches: [week14-web-ui]
     paths: ['.github/workflows/week14-faucet.yml']
@@ -43,7 +46,8 @@ jobs:
         env:
           ADDRESS: ${{ inputs.address }}
           AMOUNT: ${{ inputs.amount }}
-        run: npm run faucet -- "$ADDRESS" "$AMOUNT"
+          SOL: ${{ inputs.sol }}
+        run: npm run faucet -- "$ADDRESS" "$AMOUNT" $SOL
       - name: Cleanup
         if: always()
         run: rm -f "$RUNNER_TEMP/w/ci.json"

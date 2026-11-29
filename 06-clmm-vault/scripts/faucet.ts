@@ -20,9 +20,13 @@ const MIN_SOL = 0.01 * LAMPORTS_PER_SOL;
 const SEND_SOL = 0.02 * LAMPORTS_PER_SOL;
 
 async function main() {
-  const [address, amountArg = "1000"] = process.argv.slice(2);
-  if (!address) throw new Error("Укажите адрес: npm run faucet -- <адрес кошелька> [сколько TOKEN_A]");
+  const [address, amountArg = "1000", solArg = ""] = process.argv.slice(2);
+  if (!address) throw new Error("Укажите адрес: npm run faucet -- <адрес кошелька> [сколько TOKEN_A] [сколько SOL]");
   if (!/^[1-9]\d*$/.test(amountArg)) throw new Error("Сумма — целое число токенов больше нуля, например 1000");
+  // Третий аргумент — явная сумма SOL (например, новому админу демо-рынка); не больше 2 SOL за раз
+  if (solArg && !(/^\d+(\.\d+)?$/.test(solArg) && Number(solArg) > 0 && Number(solArg) <= 2)) {
+    throw new Error("SOL — число от 0 до 2, например 1.5");
+  }
   let user: PublicKey;
   try {
     user = new PublicKey(address);
@@ -52,9 +56,10 @@ async function main() {
     createMintToInstruction(tokenMint, userAta, admin.publicKey, amount)
   );
   const userSol = await connection.getBalance(user);
-  if (userSol < MIN_SOL) tx.add(SystemProgram.transfer({ fromPubkey: admin.publicKey, toPubkey: user, lamports: SEND_SOL }));
+  const lamports = solArg ? Math.round(Number(solArg) * LAMPORTS_PER_SOL) : userSol < MIN_SOL ? SEND_SOL : 0;
+  if (lamports > 0) tx.add(SystemProgram.transfer({ fromPubkey: admin.publicKey, toPubkey: user, lamports }));
   const sig = await sendAndConfirmTransaction(connection, tx, [admin], { commitment: "confirmed" });
-  console.log(`${user.toBase58()}: +${amountArg} ${config.tokenSymbol}` + (userSol < MIN_SOL ? ", +0.02 SOL" : ""));
+  console.log(`${user.toBase58()}: +${amountArg} ${config.tokenSymbol}` + (lamports > 0 ? `, +${lamports / LAMPORTS_PER_SOL} SOL` : ""));
   console.log("Транзакция:", `https://explorer.solana.com/tx/${sig}?cluster=devnet`);
 }
 
