@@ -153,6 +153,8 @@ A second vault (on TOKEN_B, pair TOKEN_A) checks that a single-token position op
 
 Эталон преподавателя: [0xnurda/vault-dev@0da0a3b](https://github.com/0xnurda/vault-dev/commit/0da0a3b26edc331a4eac35c67b0dd76151c63940) («web UI for vault, demo setup and faucet scripts»). **Контракт на этой неделе не меняется** — сайт работает с программой `clmm_vault` недель 11–13 из этой папки.
 
+**Сайт онлайн: https://amirmurat.github.io/solana/** (GitHub Pages, ветка `gh-pages` — сборка `app/` с `--base=/solana/`, публичный devnet RPC, подключение через Phantom в режиме Devnet).
+
 ### Что умеет сайт (`app/`, Vite + React + TypeScript)
 
 1. **Подключает Phantom** (`window.phantom.solana`, без wallet-adapter); в `yarn dev` есть ещё «Тестовый кошелёк» (ключ в localStorage, в `yarn build` этот код не попадает).
