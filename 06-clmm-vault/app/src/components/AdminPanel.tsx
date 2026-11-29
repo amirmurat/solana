@@ -1,6 +1,6 @@
 // Панель админа: путь денег vault в рынок и обратно — степпер 1–6 (как на Demo Day) + пауза.
 // Текущий шаг подсвечен, остальные объясняют, почему недоступны. Действия — lib/market.ts и client.ts.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { formatAmount, parseAmount } from "../lib/amount";
 import type { Signer, VaultView } from "../lib/client";
 import { describeError } from "../lib/errors";
@@ -58,6 +58,9 @@ export function AdminPanel(p: Props) {
   const [plan, setPlan] = useState<{ usesA: bigint; usesB: bigint; priceLower: number; priceUpper: number } | null>(null);
   const [planError, setPlanError] = useState("");
   const [closedOnce, setClosedOnce] = useState(false); // после «Закрыть позицию» следующий шаг — выход
+  const [swapTouched, setSwapTouched] = useState(false); // ошибку ввода показываем после blur / нажатия, не во время набора
+  const [confirmPause, setConfirmPause] = useState(false);
+  const swapId = useId();
   const quoteId = useRef(0);
 
   // Swap: ввод, лимит 50%, котировка через 400 мс
@@ -140,7 +143,6 @@ export function AdminPanel(p: Props) {
           <h2>Управление рынком</h2>
           <p className="sub">Только админ vault. Каждый шаг — транзакция программы clmm_vault, которая через CPI вызывает Raydium.</p>
         </div>
-        <span className="pill admin"><span className="dot" />Админ</span>
       </div>
 
       {!p.hasMarket && <p className="note">Рынок не подключён: в vault-config.json нет пула (npm run setup-market).</p>}
@@ -165,33 +167,48 @@ export function AdminPanel(p: Props) {
               className="action"
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (freshQuote && !p.busy && market && (await p.run(`Swap: ${A(swapAmount!)} → ${B(freshQuote.amountOut)}`, () => market.swap(w, swapAmount!, true), `Swap ${A(swapAmount!)} через Raydium…`)))
+                if (p.busy || !market) return;
+                if (swapInputError || swapAmount === null || !freshQuote) return setSwapTouched(true);
+                if (await p.run(`Swap: ${A(swapAmount)} → ${B(freshQuote.amountOut)}`, () => market.swap(w, swapAmount!, true), `Swap ${A(swapAmount)} через Raydium…`)) {
                   setSwapText("");
+                  setSwapTouched(false);
+                }
               }}
             >
               <div className="field-label">
-                <span>Сколько {p.symbolA} обменять</span>
-                <button type="button" disabled={p.busy || maxSwap === 0n} onClick={() => setSwapText(formatAmount(maxSwap, dec))}>
-                  максимум 50%: {A(maxSwap)}
+                <label htmlFor={swapId}>Сколько {p.symbolA} обменять</label>
+                <button type="button" className="link" disabled={p.busy || maxSwap === 0n} onClick={() => (setSwapText(formatAmount(maxSwap, dec)), setSwapTouched(false))}>
+                  Вставить 50%: {A(maxSwap)}
                 </button>
               </div>
               <div className="row">
-                <input inputMode="decimal" placeholder="0" value={swapText} onChange={(e) => setSwapText(e.target.value)} disabled={p.busy} aria-label="Сумма swap" />
-                <button type="submit" disabled={!freshQuote || p.busy}>Swap</button>
+                <input
+                  id={swapId}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="0"
+                  value={swapText}
+                  onChange={(e) => (setSwapText(e.target.value), setSwapTouched(false))}
+                  onBlur={() => swapText.trim() && setSwapTouched(true)}
+                  disabled={p.busy}
+                  aria-invalid={swapTouched && !!swapInputError}
+                  aria-describedby={`${swapId}-help`}
+                />
+                <button type="submit" disabled={p.busy}>Обменять</button>
               </div>
-              <div className={`breakdown ${swapInputError || quoteError ? "bad" : ""}`}>
-                {swapInputError || quoteError ? (
-                  swapInputError || quoteError
+              <div id={`${swapId}-help`} aria-live="polite" className={`breakdown ${(swapTouched && swapInputError) || quoteError ? "bad" : freshQuote ? "" : "info"}`}>
+                {(swapTouched && swapInputError) || quoteError ? (
+                  (swapTouched && swapInputError) || quoteError
                 ) : freshQuote ? (
                   <>
                     <div className="r"><span>Получит vault</span><b>≈ {B(freshQuote.amountOut)}</b></div>
                     <div className="r"><span>Минимум (slippage 1%)</span><b>{B(freshQuote.minAmountOut)}</b></div>
                     <div className="r"><span>Влияние на цену</span><b>{freshQuote.priceImpact.toFixed(2)}%</b></div>
                   </>
-                ) : swapAmount !== null ? (
-                  <span className="muted">Считаем котировку Raydium…</span>
+                ) : swapAmount !== null && !swapInputError ? (
+                  "Считаем котировку Raydium…"
                 ) : (
-                  <span className="muted">Котировку считает Raydium SDK по текущему состоянию пула. Больше 50% за раз контракт не даст (SwapTooLarge).</span>
+                  `Котировку считает Raydium SDK по текущему пулу. За один swap — не больше 50% ${p.symbolA} (иначе SwapTooLarge).`
                 )}
               </div>
             </form>
@@ -205,10 +222,10 @@ export function AdminPanel(p: Props) {
             why={posAvail || current === 2 ? "Vault кладёт A и B в выбранный ценовой диапазон и зарабатывает комиссии, пока цена внутри." : v.position ? "Позиция уже открыта." : "Сначала шаг 1: нужны оба токена."}
           >
             <div className="row-wrap">
-              <span className="muted small">Диапазон вокруг текущей цены</span>
-              <div className="seg">
+              <span className="muted small" id={`${swapId}-w`}>Диапазон вокруг текущей цены</span>
+              <div className="seg" role="group" aria-labelledby={`${swapId}-w`}>
                 {WIDTHS.map((x) => (
-                  <button key={x} type="button" className={x === width ? "on" : ""} disabled={p.busy} onClick={() => setWidth(x)}>
+                  <button key={x} type="button" aria-pressed={x === width} disabled={p.busy} onClick={() => setWidth(x)}>
                     ±{x}%
                   </button>
                 ))}
@@ -223,7 +240,7 @@ export function AdminPanel(p: Props) {
                   <div className="r"><span>В позицию</span><b>{A(plan.usesA)} + {B(plan.usesB)}</b></div>
                 </>
               ) : (
-                <span className="muted">Считаем…</span>
+                <span className="muted">Считаем, сколько токенов уйдёт в позицию…</span>
               )}
             </div>
             <button disabled={p.busy || !plan} onClick={act(`Позиция открыта (±${width}%)`, "Открываем позицию в Raydium…", (m) => m.openPosition(w, width))}>
@@ -263,7 +280,7 @@ export function AdminPanel(p: Props) {
             why={v.position ? "Ликвидность и комиссии возвращаются в vault, рента NFT — админу." : "Нечего закрывать."}
           >
             <button
-              className="ghost"
+              className="secondary"
               disabled={p.busy}
               onClick={async () => {
                 if (market && (await p.run("Позиция закрыта, токены вернулись в vault", () => market.closePosition(w), "Закрываем позицию…"))) setClosedOnce(true);
@@ -286,7 +303,7 @@ export function AdminPanel(p: Props) {
                   : "Vault и так не в рынке."
             }
           >
-            <button className="primary" disabled={p.busy} onClick={act("Vault вышел из рынка, цена share пересчитана", "Swap всего B → A и sync_vault…", (m) => m.exitMarket(w))}>
+            <button disabled={p.busy} onClick={act("Vault вышел из рынка, цена share пересчитана", "Swap всего B → A и sync_vault…", (m) => m.exitMarket(w))}>
               Вернуть деньги в vault
             </button>
           </Step>
@@ -295,19 +312,43 @@ export function AdminPanel(p: Props) {
 
       <div className="row-wrap" style={{ marginTop: 16 }}>
         <span className="muted small">
-          Пауза: выключает депозиты и новые карточки, вывод остаётся. <span className="tech">set_paused</span>
+          Пауза выключает депозиты и новые карточки, вывод остаётся. <span className="tech">set_paused</span>
         </span>
         <span className="spacer" />
-        <button
-          className={p.vault.paused ? "" : "danger"}
-          disabled={p.busy}
-          onClick={() =>
-            p.run(p.vault.paused ? "Пауза снята" : "Vault на паузе", () => p.setPaused(!p.vault.paused), p.vault.paused ? "Снимаем паузу…" : "Ставим паузу…")
-          }
-        >
-          {p.vault.paused ? "Снять паузу" : "Поставить на паузу"}
-        </button>
+        {p.vault.paused ? (
+          <button className="secondary" disabled={p.busy} onClick={() => p.run("Пауза снята", () => p.setPaused(false), "Снимаем паузу…")}>
+            Снять паузу
+          </button>
+        ) : (
+          !confirmPause && (
+            <button className="danger" disabled={p.busy} onClick={() => setConfirmPause(true)}>
+              Поставить на паузу
+            </button>
+          )
+        )}
       </div>
+      {confirmPause && !p.vault.paused && (
+        <div className="confirm" role="alertdialog" aria-label="Подтвердите паузу" style={{ marginTop: 12 }} onKeyDown={(e) => e.key === "Escape" && setConfirmPause(false)}>
+          <span>
+            Поставить vault <b>на паузу</b>? Все пользователи перестанут вносить токены и создавать карточки, пока пауза не снята.
+          </span>
+          <div className="row-wrap">
+            <button className="secondary" autoFocus onClick={() => setConfirmPause(false)}>
+              Не ставить
+            </button>
+            <button
+              className="danger solid"
+              disabled={p.busy}
+              onClick={async () => {
+                await p.run("Vault на паузе", () => p.setPaused(true), "Ставим паузу…");
+                setConfirmPause(false);
+              }}
+            >
+              Поставить на паузу
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

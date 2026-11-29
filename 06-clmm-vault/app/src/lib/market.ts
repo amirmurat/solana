@@ -411,7 +411,9 @@ export function makeMarket(connection: Connection, programId: PublicKey, mintA: 
         // SDK не бросает исключение, если транзакция упала в сети, — проверяем сами
         const status = (await connection.getSignatureStatus(last, { searchTransactionHistory: true })).value;
         if (status?.err) {
-          const e: any = new Error(`Swap трейдера отклонён сетью: ${JSON.stringify(status.err)}`);
+          const e: any = new Error("Сделка трейдера не прошла в сети. Обновите страницу и запустите торговлю ещё раз.");
+          e.detail = status.err; // сырой код — в консоль, не на экран
+          console.error("trader swap failed", status.err);
           e.signature = last;
           throw e;
         }

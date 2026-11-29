@@ -24,21 +24,21 @@ function Item({ t, dismiss, explorer }: { t: Toast; dismiss: (id: number) => voi
   }, [t.kind, t.id, dismiss]);
   return (
     <div className={`toast ${t.kind}`} role={t.kind === "error" ? "alert" : "status"}>
-      {t.kind === "pending" ? <div className="spinner" /> : <div>{t.kind === "ok" ? "✅" : "⚠️"}</div>}
+      {t.kind === "pending" ? <div className="spinner" aria-hidden /> : <div className="mark" aria-hidden>{t.kind === "ok" ? "✓" : "!"}</div>}
       <div>
         <div className="t">{t.title}</div>
         {t.detail && <div className="d">{t.detail}</div>}
         {t.sig && (
           <div className="d">
             <a href={explorer("tx", t.sig)} target="_blank" rel="noreferrer">
-              Открыть транзакцию в Solana Explorer ↗
+              Открыть транзакцию в Explorer ↗
             </a>
           </div>
         )}
       </div>
       {t.kind !== "pending" && (
-        <button className="x" aria-label="Закрыть" onClick={() => dismiss(t.id)}>
-          ×
+        <button className="link" onClick={() => dismiss(t.id)}>
+          Скрыть
         </button>
       )}
     </div>

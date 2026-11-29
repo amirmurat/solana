@@ -75,25 +75,33 @@ export function History(p: Props) {
           <p className="sub">Последние транзакции vault · каждую можно открыть в Solana Explorer</p>
         </div>
         <a className="small" href={p.explorer("address", p.vaultState.toBase58())} target="_blank" rel="noreferrer">
-          Все ↗
+          Открыть все в Explorer ↗
         </a>
       </div>
       {error && <p className="bad small">{error}</p>}
       {!items && !error && (
-        <div style={{ display: "grid", gap: 8 }}>
-          <div className="skeleton" />
-          <div className="skeleton" />
-          <div className="skeleton" />
+        <ul className="history" aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            <li key={i}>
+              <span className="kind" />
+              <div className="skeleton" />
+            </li>
+          ))}
+        </ul>
+      )}
+      {items && items.length === 0 && (
+        <div className="empty">
+          <p className="lead">Транзакций пока нет</p>
+          <p className="small">Первая появится здесь, как только кто-то создаст карточку или внесёт токены.</p>
         </div>
       )}
-      {items && items.length === 0 && <div className="empty">Пока ни одной транзакции</div>}
       {items && items.length > 0 && (
         <ul className="history">
           {items.map((it) => {
             const d = describeActions(it.actions);
             return (
               <li key={it.signature} className={it.failed ? "failed" : ""}>
-                <span className="ic">{it.failed ? "✖" : d.icon}</span>
+                <span className={`kind ${it.failed ? "failed" : d.kind}`} aria-hidden />
                 <div>
                   <div className="what">{it.failed ? `Отклонено: ${d.text.toLowerCase()}` : d.text}</div>
                   <div className="meta">
@@ -101,7 +109,7 @@ export function History(p: Props) {
                     {it.signer && <> · {who(it.signer)}</>}
                   </div>
                 </div>
-                <a className="small mono" href={p.explorer("tx", it.signature)} target="_blank" rel="noreferrer">
+                <a className="mono" href={p.explorer("tx", it.signature)} target="_blank" rel="noreferrer" aria-label={`Открыть транзакцию ${shortKey(it.signature)} в Explorer`}>
                   {shortKey(it.signature)} ↗
                 </a>
               </li>

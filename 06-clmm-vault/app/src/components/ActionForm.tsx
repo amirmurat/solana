@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { formatAmount, parseAmount } from "../lib/amount";
 import { shortAmount } from "../lib/format";
 
@@ -11,7 +11,7 @@ interface Props {
   decimals: number;
   max: bigint; // сколько есть у пользователя
   preview: (amount: bigint) => Preview;
-  /** Если задано — форма выключена, текст объясняет почему. */
+  /** Если задано — действие сейчас невозможно (контракт), текст объясняет почему. */
   blockedReason?: string;
   busy: boolean;
   submitLabel: string;
@@ -19,73 +19,82 @@ interface Props {
   onSubmit: (amount: bigint) => Promise<boolean>;
 }
 
+/**
+ * Ошибки показываем после выхода из поля или по нажатию кнопки — не во время набора.
+ * Разбивка (комиссия → в vault → shares) обновляется сразу: это подсказка, а не ошибка.
+ * Кнопка не выключается из-за неполного ввода: нажатие покажет, что не так.
+ */
 export function ActionForm(p: Props) {
+  const id = useId();
   const [text, setText] = useState("");
+  const [touched, setTouched] = useState(false);
 
   let amount: bigint | null = null;
-  let message = "";
-  let bad = false;
+  let error = "";
   let rows: [string, string][] = [];
-  if (text.trim()) {
+  if (!text.trim()) error = "Введите сумму";
+  else {
     try {
       amount = parseAmount(text, p.decimals);
-      if (amount === 0n) [bad, message] = [true, "Сумма должна быть больше нуля"];
-      else if (amount > p.max) [bad, message] = [true, `У вас только ${formatAmount(p.max, p.decimals)} ${p.unit}`];
+      if (amount === 0n) error = "Сумма должна быть больше нуля";
+      else if (amount > p.max) error = `Доступно только ${formatAmount(p.max, p.decimals)} ${p.unit}`;
       else {
-        // контракт всё равно откажет — не отправляем пользователя подписывать зря
-        const pv = p.preview(amount);
+        const pv = p.preview(amount); // контракт откажет — не отправляем подпись зря
         if (pv.ok) rows = pv.rows;
-        else [bad, message] = [true, pv.error];
+        else error = pv.error;
       }
     } catch (e: any) {
-      [bad, message] = [true, e.message];
+      error = e.message;
     }
   }
+  const showError = touched && !!error && !p.blockedReason;
   const blocked = !!p.blockedReason || p.busy;
-  const ready = amount !== null && !bad && !blocked;
 
   return (
     <form
       className="action"
+      noValidate
       onSubmit={async (e) => {
         e.preventDefault();
-        if (ready && (await p.onSubmit(amount!))) setText("");
+        if (blocked) return;
+        if (error || amount === null) return setTouched(true);
+        if (await p.onSubmit(amount)) {
+          setText("");
+          setTouched(false);
+        }
       }}
     >
       <div className="field-label">
-        <span>{p.label}</span>
-        <button type="button" disabled={blocked || p.max === 0n} onClick={() => setText(formatAmount(p.max, p.decimals))}>
-          Макс: {shortAmount(p.max, p.decimals)} {p.unit}
+        <label htmlFor={id}>{p.label}</label>
+        <button type="button" className="link" disabled={blocked || p.max === 0n} onClick={() => (setText(formatAmount(p.max, p.decimals)), setTouched(false))}>
+          Вставить всё: {shortAmount(p.max, p.decimals)} {p.unit}
         </button>
       </div>
       <div className="row">
         <input
+          id={id}
           inputMode="decimal"
+          autoComplete="off"
           placeholder="0"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => (setText(e.target.value), setTouched(false))}
+          onBlur={() => text.trim() && setTouched(true)}
           disabled={blocked}
-          aria-label={`${p.label}, ${p.unit}`}
+          aria-invalid={showError}
+          aria-describedby={`${id}-help`}
         />
-        <span className="muted" style={{ minWidth: 70 }}>{p.unit}</span>
+        <span className="unit-tag">{p.unit}</span>
       </div>
-      <div className={`breakdown ${p.blockedReason || bad ? "bad" : ""}`}>
-        {p.blockedReason ? (
-          p.blockedReason
-        ) : bad ? (
-          message
-        ) : rows.length ? (
-          rows.map(([k, v]) => (
+      <div id={`${id}-help`} className={`breakdown ${p.blockedReason || showError ? "bad" : rows.length ? "" : "info"}`} aria-live="polite">
+        {p.blockedReason ??
+          (showError ? error : rows.length ? rows.map(([k, v]) => (
             <div className="r" key={k}>
               <span>{k}</span>
               <b>{v}</b>
             </div>
-          ))
-        ) : (
-          <span className="muted">{p.idleHint}</span>
-        )}
+          )) : p.idleHint)}
       </div>
-      <button type="submit" className="wide primary" disabled={!ready}>
+      <button type="submit" className="wide" disabled={blocked}>
         {p.busy ? "Ждём подтверждения…" : p.submitLabel}
       </button>
     </form>

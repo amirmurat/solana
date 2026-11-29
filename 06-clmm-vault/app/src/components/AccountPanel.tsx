@@ -1,7 +1,7 @@
 // «Мой счёт»: подключение → карточка → внести / вывести. Формулы превью — те же, что в контракте (lib/math.ts).
 import { useState } from "react";
 import type { UserView, VaultClient, VaultView } from "../lib/client";
-import { amountPair, shortAmount } from "../lib/format";
+import { amountPair, shortAmount, shortKey } from "../lib/format";
 import { blockedActions } from "../lib/guards";
 import { quoteDeposit, quoteWithdraw } from "../lib/math";
 import type { BrowserWallet } from "../lib/wallet";
@@ -32,6 +32,7 @@ interface Props {
 
 export function AccountPanel(p: Props) {
   const [tab, setTab] = useState<"in" | "out">("in");
+  const [confirmClose, setConfirmClose] = useState(false);
   const { vault: v, user: u, wallet: w } = p;
   const dec = v.decimals;
   const T = (x: bigint) => `${shortAmount(x, dec)} ${p.symbol}`;
@@ -45,12 +46,12 @@ export function AccountPanel(p: Props) {
           <h2>Мой счёт</h2>
         </div>
         <div className="empty">
-          <p style={{ fontSize: 17, color: "var(--text)", margin: "4px 0 6px" }}>Подключите кошелёк, чтобы вносить и выводить токены</p>
+          <p className="lead">Подключите кошелёк, чтобы вносить и выводить токены</p>
           <p className="small">Phantom → Settings → Developer Settings → Testnet Mode → Solana Devnet</p>
-          <div className="row-wrap" style={{ justifyContent: "center", marginTop: 12 }}>
-            <button className="primary" onClick={() => p.connect("injected")}>Подключить Phantom</button>
+          <div className="row-wrap" style={{ justifyContent: "center", marginTop: 16 }}>
+            <button onClick={() => p.connect("injected")}>Подключить Phantom</button>
             {import.meta.env.DEV && (
-              <button className="ghost" onClick={() => p.connect("dev")}>Тестовый кошелёк</button>
+              <button className="secondary" onClick={() => p.connect("dev")}>Войти тестовым кошельком</button>
             )}
           </div>
         </div>
@@ -100,7 +101,6 @@ export function AccountPanel(p: Props) {
             {p.isAdmin ? "Кошелёк админа: получает комиссию 1% с депозитов" : u.card ? "Карточка создана — можно вносить и выводить" : "Новый пользователь: два шага"}
           </p>
         </div>
-        <span className={`pill ${p.isAdmin ? "admin" : "user"}`}><span className="dot" />{p.isAdmin ? "Админ" : "Пользователь"}</span>
       </div>
 
       <dl className="balances">
@@ -114,10 +114,10 @@ export function AccountPanel(p: Props) {
         </div>
         <div>
           <dt>{v.inMarket ? "Стоили до рынка" : "Стоят сейчас"}</dt>
-          <dd title={amountPair(worth, dec).exact}>{shortAmount(worth, dec)} <small className="muted">{p.symbol}</small></dd>
+          <dd title={amountPair(worth, dec).exact}>{shortAmount(worth, dec)} <span className="unit muted small">{p.symbol}</span></dd>
         </div>
       </dl>
-      <p className="small faint" style={{ margin: "-6px 0 10px" }}>
+      <p className="small faint" style={{ margin: "0 0 16px" }}>
         SOL на комиссии сети: {u.sol.toFixed(4)}
         {u.card && <> · по карточке внесено (net) {T(u.card.deposited)}</>}
       </p>
@@ -151,7 +151,6 @@ export function AccountPanel(p: Props) {
               </p>
               <div className="body">
                 <button
-                  className="primary"
                   disabled={p.busy || u.sol < MIN_SOL || !!blocked.createCard}
                   onClick={() => p.run("Карточка создана", () => p.client.createCard(w), "Создаём карточку…")}
                 >
@@ -173,11 +172,11 @@ export function AccountPanel(p: Props) {
         </ol>
       ) : (
         <>
-          <div className="tabs" role="tablist">
-            <button role="tab" aria-selected={tab === "in"} className={tab === "in" ? "on" : ""} onClick={() => setTab("in")}>
+          <div className="seg full" role="group" aria-label="Действие">
+            <button type="button" aria-pressed={tab === "in"} onClick={() => setTab("in")}>
               Внести
             </button>
-            <button role="tab" aria-selected={tab === "out"} className={tab === "out" ? "on" : ""} onClick={() => setTab("out")}>
+            <button type="button" aria-pressed={tab === "out"} onClick={() => setTab("out")}>
               Вывести
             </button>
           </div>
@@ -212,21 +211,44 @@ export function AccountPanel(p: Props) {
                   p.run(`Выведено ${S(s)}`, () => p.client.withdraw(w, s, quoteWithdraw(s, v.totalTokens, v.totalShares)), `Выводим ${S(s)}…`)
                 }
               />
-              <div className="row-wrap" style={{ marginTop: 10 }}>
+              <div className="row-wrap" style={{ marginTop: 16 }}>
                 <button
-                  className="ghost"
+                  className="secondary"
                   disabled={p.busy || !!blocked.withdraw || u.shares === 0n}
                   title={blocked.withdraw}
                   onClick={() => p.run(`Выведено всё: ${T(all)}`, () => p.client.withdrawAll(w, all), "Выводим всё…")}
                 >
                   Вывести всё — {T(all)}
                 </button>
-                {u.card.deposited === 0n && u.card.shares === 0n && u.shares === 0n && (
-                  <button className="ghost" disabled={p.busy} onClick={() => p.run("Карточка закрыта, рента возвращена", () => p.client.closeCard(w), "Закрываем карточку…")}>
-                    Закрыть карточку (вернуть ренту)
+                {u.card.deposited === 0n && u.card.shares === 0n && u.shares === 0n && !confirmClose && (
+                  <button className="danger" disabled={p.busy} onClick={() => setConfirmClose(true)}>
+                    Закрыть карточку
                   </button>
                 )}
               </div>
+              {confirmClose && (
+                <div className="confirm" role="alertdialog" aria-label="Подтвердите закрытие карточки" onKeyDown={(e) => e.key === "Escape" && setConfirmClose(false)}>
+                  <span>
+                    Закрыть карточку <b>{shortKey(p.client.addresses.card(w.publicKey).toBase58())}</b>? Аккаунт удалится, рента ≈ 0.0016 SOL
+                    вернётся на кошелёк. Чтобы снова вносить, понадобится новая карточка.
+                  </span>
+                  <div className="row-wrap">
+                    <button className="secondary" autoFocus onClick={() => setConfirmClose(false)}>
+                      Оставить
+                    </button>
+                    <button
+                      className="danger solid"
+                      disabled={p.busy}
+                      onClick={async () => {
+                        await p.run("Карточка закрыта, рента возвращена", () => p.client.closeCard(w), "Закрываем карточку…");
+                        setConfirmClose(false);
+                      }}
+                    >
+                      Закрыть карточку
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </>

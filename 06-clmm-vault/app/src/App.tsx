@@ -114,7 +114,7 @@ export default function App() {
       return true;
     } catch (e) {
       console.error(e);
-      toast({ kind: "error", title: "Не получилось", detail: describeError(e) }, id);
+      toast({ kind: "error", title: "Транзакция не прошла", detail: describeError(e) }, id);
       return false;
     } finally {
       setBusy(false);
@@ -145,20 +145,29 @@ export default function App() {
     <div className="page">
       <header className="top">
         <div className="brand">
-          <div className="logo">◎</div>
+          <div className="logo" aria-hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="3" />
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 9V7M12 17v-2" />
+            </svg>
+          </div>
           <div>
             <h1>CLMM Vault</h1>
             <p>Общий кошелёк на Solana, который сам работает в пуле Raydium</p>
           </div>
         </div>
         <div className="top-right">
-          <span className="pill net"><span className="dot" />Solana devnet</span>
+          <span className="chip"><span className="dot" aria-hidden />Solana devnet</span>
+          <span className="divider-v" aria-hidden />
           {wallet ? (
             <>
-              <span className={`pill ${isAdmin ? "admin" : "user"}`}>{isAdmin ? "Админ" : "Пользователь"}</span>
+              <span className="chip">
+                Роль: <b>{isAdmin ? "админ" : "пользователь"}</b>
+              </span>
               <button
-                className="ghost"
-                title="Скопировать адрес"
+                className="secondary"
+                aria-label="Скопировать адрес кошелька"
                 onClick={() => {
                   navigator.clipboard?.writeText(wallet.publicKey.toBase58());
                   toast({ kind: "ok", title: "Адрес скопирован", detail: wallet.publicKey.toBase58() });
@@ -166,23 +175,28 @@ export default function App() {
               >
                 {wallet.name} · <span className="mono">{shortKey(wallet.publicKey.toBase58())}</span>
               </button>
-              <button className="ghost small" onClick={disconnect}>Выйти</button>
+              <button className="secondary" onClick={disconnect}>Отключить</button>
             </>
           ) : (
             <>
-              <button className="primary" onClick={() => connect("injected")}>Подключить Phantom</button>
+              <button onClick={() => connect("injected")}>Подключить Phantom</button>
               {import.meta.env.DEV && (
-                <button className="ghost" onClick={() => connect("dev")}>Тестовый кошелёк</button>
+                <button className="secondary" onClick={() => connect("dev")}>Войти тестовым кошельком</button>
               )}
             </>
           )}
         </div>
       </header>
 
-      {loadError && <p className="note bad">Не удалось загрузить данные: {loadError}</p>}
+      {loadError && (
+        <p className="note" role="alert">
+          Данные не загрузились: {loadError}{" "}
+          <button className="link" onClick={() => refresh()}>Обновить</button>
+        </p>
+      )}
 
       {vault === undefined && (
-        <div className="card hero">
+        <div className="card">
           <div className="skeleton" style={{ height: 120 }} />
         </div>
       )}
@@ -196,11 +210,10 @@ export default function App() {
       )}
 
       {vault && (
-        <>
+        <main className="stack">
           <MoneyFlow vault={vault} market={marketView} marketError={marketError} hasMarket={hasMarket} symbolA={TOKEN_SYMBOL} symbolB={TOKEN_SYMBOL_B} />
 
           {isAdmin && wallet && (
-            <div style={{ marginTop: 18 }}>
               <AdminPanel
                 vault={vault}
                 market={market}
@@ -214,10 +227,9 @@ export default function App() {
                 run={run}
                 setPaused={(paused) => client.setPaused(wallet, paused)}
               />
-            </div>
           )}
 
-          <div className="grid" style={{ marginTop: 18 }}>
+          <div className="grid">
             <AccountPanel vault={vault} user={user} wallet={wallet} client={client} isAdmin={isAdmin} busy={busy} symbol={TOKEN_SYMBOL} run={run} connect={connect} />
             <History
               connection={connection}
@@ -231,7 +243,7 @@ export default function App() {
           </div>
 
           <Explainer programId={PROGRAM_ID!} vaultState={client.addresses.vaultState} tokenMint={TOKEN_MINT!} poolId={hasMarket ? POOL_ID : null} explorer={EXPLORER} />
-        </>
+        </main>
       )}
 
       <footer>Неделя 14 · программа clmm_vault (Anchor) · Raydium CLMM · только devnet</footer>
