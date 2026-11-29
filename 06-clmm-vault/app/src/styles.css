@@ -2,11 +2,11 @@
    Правила: один акцент для всего кликабельного; статусные цвета только для состояния;
    сетка отступов 4/8px; начертания 400/500/600; текст не мельче 12px; без градиентов и бесконечной анимации. */
 :root {
-  --bg: #0c0e13;          /* L0 */
-  --surface: #13161d;     /* L1: карточки */
-  --surface-2: #1a1e27;   /* L2: плитки внутри карточек */
-  --line: #262b36;
-  --line-strong: #343a47;
+  --bg: #08090d;          /* L0 */
+  --surface: #12151d;     /* L1: карточки */
+  --surface-2: #1a1f2a;   /* L2: плитки внутри карточек */
+  --line: #252b38;
+  --line-strong: #353d4d;
   --text: #eef0f4;
   --muted: #a3aab8;
   --faint: #7c8494;
@@ -81,7 +81,7 @@ input:disabled { opacity: 0.55; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--edge); }
 .stack > * + * { margin-top: 24px; }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
-.card h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25; }
+.card h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.25; }
 .card h3 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.25; }
 .sub { color: var(--muted); font-size: 14px; margin: 4px 0 0; max-width: 70ch; }
 .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: start; }
@@ -232,4 +232,55 @@ footer { margin-top: 32px; color: var(--faint); font-size: 14px; text-align: cen
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .skeleton { animation: none; }
   .spinner { animation: none; border-top-color: var(--accent); }
+}
+
+/* ── герой: одно главное число ── */
+.hero { border-top: 2px solid var(--accent); padding: 32px; }
+.hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; margin-bottom: 24px; }
+.eyebrow { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.hero-value { font-size: 56px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-top: 8px; }
+.hero-value .unit { font-size: 22px; margin-left: 8px; }
+.hero-sub { margin: 8px 0 0; font-size: 16px; color: var(--muted); }
+.hero-sub b { color: var(--text); font-weight: 600; }
+.hero-sub .unit { font-size: inherit; }
+.hero-sub .sep { margin: 0 8px; color: var(--faint); }
+.status-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font-size: 16px; font-weight: 600; border: 1px solid currentColor; background: var(--surface-2); }
+.status-badge .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.status-badge.ok { color: var(--ok); }
+.status-badge.market { color: var(--warn); }
+.status-badge.paused { color: var(--bad); }
+.state-text { margin: 16px 0 0; font-size: 15px; color: var(--muted); max-width: 80ch; }
+
+/* узлы схемы: иконка в плашке, тег, крупная цифра */
+.node { padding: 20px; }
+.node .title { justify-content: flex-start; font-size: 15px; color: var(--text); font-weight: 600; }
+.node .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.node .ico svg { width: 20px; height: 20px; }
+.node.active .ico { background: rgba(52, 201, 139, 0.14); color: var(--ok); }
+.node.market.active .ico { background: rgba(240, 166, 60, 0.14); color: var(--warn); }
+.node .tag { margin-left: auto; font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 500; color: var(--faint); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+.node .big { font-size: 28px; margin-top: 12px; }
+.node .big .unit { font-size: 14px; }
+
+/* ── прогресс сценария админа ── */
+.progress { margin-bottom: 16px; }
+.progress-head { font-size: 16px; color: var(--muted); margin-bottom: 8px; }
+.progress-head b { color: var(--text); font-weight: 600; }
+.progress-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.progress-bar span { height: 6px; border-radius: 3px; background: var(--line); }
+.progress-bar span.done { background: var(--ok); }
+.progress-bar span.current { background: var(--accent); }
+.step.compact { padding: 8px 16px; align-items: center; }
+.step.compact .num { width: 28px; height: 28px; font-size: 13px; }
+.step.compact .head b { font-weight: 500; color: var(--muted); }
+.step.done.compact .head b { color: var(--text); }
+.state-word { font-size: 13px; color: var(--faint); }
+.step.done .state-word { color: var(--ok); }
+.step.locked .head { opacity: 1; }
+
+@media (max-width: 560px) {
+  .hero { padding: 16px; }
+  .hero-value { font-size: 40px; }
+  .hero-value .unit { font-size: 18px; }
+  .hero-sub { font-size: 15px; }
 }

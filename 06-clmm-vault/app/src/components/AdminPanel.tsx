@@ -28,21 +28,25 @@ const TRADE_AMOUNT = 1000n * 1_000_000n;
 
 type StepState = "done" | "current" | "open" | "locked";
 
+/** Недоступные и выполненные шаги — компактная строка; доступные раскрыты с пояснением и действием. */
 function Step(p: { n: number; title: string; tech: string; state: StepState; why?: string; children?: React.ReactNode }) {
+  const expanded = p.state === "current" || p.state === "open";
   return (
-    <li className={`step ${p.state}`}>
+    <li className={`step ${p.state} ${expanded ? "" : "compact"}`} aria-current={p.state === "current" ? "step" : undefined}>
       <div className="num">{p.state === "done" ? "✓" : p.n}</div>
       <div>
         <div className="head">
           <b>{p.title}</b>
-          <span className="tech">{p.tech}</span>
+          {expanded ? <span className="tech">{p.tech}</span> : <span className="state-word">{p.state === "done" ? "готово" : "позже"}</span>}
         </div>
-        {p.why && <p className="why">{p.why}</p>}
-        {(p.state === "current" || p.state === "open") && p.children && <div className="body">{p.children}</div>}
+        {expanded && p.why && <p className="why">{p.why}</p>}
+        {expanded && p.children && <div className="body">{p.children}</div>}
       </div>
     </li>
   );
 }
+
+const STEP_TITLES = ["", "Swap", "Позиция", "Торговля", "Комиссии", "Закрыть", "Выйти"];
 
 export function AdminPanel(p: Props) {
   const { view: v, market } = p;
@@ -147,6 +151,25 @@ export function AdminPanel(p: Props) {
 
       {!p.hasMarket && <p className="note">Рынок не подключён: в vault-config.json нет пула (npm run setup-market).</p>}
       {p.hasMarket && !v && (p.marketError ? <p className="note bad">{p.marketError}</p> : <div className="skeleton" />)}
+
+      {v && (
+        <div className="progress" aria-label="Прогресс сценария">
+          <div className="progress-head">
+            {current === 0 ? (
+              <span><b>Ждём депозит.</b> Шаги откроются, когда пользователь внесёт токены в vault.</span>
+            ) : (
+              <span>
+                <b>Шаг {current} из 6</b> · {STEP_TITLES[current]}
+              </span>
+            )}
+          </div>
+          <div className="progress-bar" aria-hidden>
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <span key={n} className={n < current ? "done" : n === current ? "current" : ""} />
+            ))}
+          </div>
+        </div>
+      )}
 
       {v && (
         <ol className="steps">
@@ -321,7 +344,7 @@ export function AdminPanel(p: Props) {
           </button>
         ) : (
           !confirmPause && (
-            <button className="danger" disabled={p.busy} onClick={() => setConfirmPause(true)}>
+            <button className="secondary" disabled={p.busy} onClick={() => setConfirmPause(true)}>
               Поставить на паузу
             </button>
           )
