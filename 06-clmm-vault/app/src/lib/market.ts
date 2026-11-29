@@ -407,6 +407,14 @@ export function makeMarket(connection: Connection, programId: PublicKey, mintA: 
           txVersion: TxVersion.LEGACY,
         } as any);
         last = (await execute({ sendAndConfirm: true })).txId;
+        invalidate(); // второй swap котируем по пулу ПОСЛЕ первого, иначе InvalidFirstTickArrayAccount
+        // SDK не бросает исключение, если транзакция упала в сети, — проверяем сами
+        const status = (await connection.getSignatureStatus(last, { searchTransactionHistory: true })).value;
+        if (status?.err) {
+          const e: any = new Error(`Swap трейдера отклонён сетью: ${JSON.stringify(status.err)}`);
+          e.signature = last;
+          throw e;
+        }
       }
       return last;
     },

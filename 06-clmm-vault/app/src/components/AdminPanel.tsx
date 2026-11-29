@@ -1,0 +1,313 @@
+// Панель админа: путь денег vault в рынок и обратно — степпер 1–6 (как на Demo Day) + пауза.
+// Текущий шаг подсвечен, остальные объясняют, почему недоступны. Действия — lib/market.ts и client.ts.
+import { useEffect, useRef, useState } from "react";
+import { formatAmount, parseAmount } from "../lib/amount";
+import type { Signer, VaultView } from "../lib/client";
+import { describeError } from "../lib/errors";
+import { shortAmount } from "../lib/format";
+import type { Market, MarketView, SwapQuote } from "../lib/market";
+
+type Run = (okText: string, send: () => Promise<string>, pending?: string) => Promise<boolean>;
+
+interface Props {
+  vault: VaultView;
+  market: Market | null;
+  view: MarketView | null;
+  marketError: string;
+  hasMarket: boolean;
+  wallet: Signer;
+  symbolA: string;
+  symbolB: string;
+  busy: boolean;
+  run: Run;
+  setPaused: (paused: boolean) => Promise<string>;
+}
+
+const WIDTHS = [10, 20, 50];
+const TRADE_AMOUNT = 1000n * 1_000_000n;
+
+type StepState = "done" | "current" | "open" | "locked";
+
+function Step(p: { n: number; title: string; tech: string; state: StepState; why?: string; children?: React.ReactNode }) {
+  return (
+    <li className={`step ${p.state}`}>
+      <div className="num">{p.state === "done" ? "✓" : p.n}</div>
+      <div>
+        <div className="head">
+          <b>{p.title}</b>
+          <span className="tech">{p.tech}</span>
+        </div>
+        {p.why && <p className="why">{p.why}</p>}
+        {(p.state === "current" || p.state === "open") && p.children && <div className="body">{p.children}</div>}
+      </div>
+    </li>
+  );
+}
+
+export function AdminPanel(p: Props) {
+  const { view: v, market } = p;
+  const dec = p.vault.decimals;
+  const A = (x: bigint) => `${shortAmount(x, dec)} ${p.symbolA}`;
+  const B = (x: bigint) => `${shortAmount(x, dec)} ${p.symbolB}`;
+  const price = (x: number) => x.toPrecision(5).replace(/\.?0+$/, "");
+
+  const [swapText, setSwapText] = useState("");
+  const [quote, setQuote] = useState<SwapQuote | null>(null);
+  const [quoteError, setQuoteError] = useState("");
+  const [width, setWidth] = useState(20);
+  const [plan, setPlan] = useState<{ usesA: bigint; usesB: bigint; priceLower: number; priceUpper: number } | null>(null);
+  const [planError, setPlanError] = useState("");
+  const [closedOnce, setClosedOnce] = useState(false); // после «Закрыть позицию» следующий шаг — выход
+  const quoteId = useRef(0);
+
+  // Swap: ввод, лимит 50%, котировка через 400 мс
+  const maxSwap = v ? v.vaultA / 2n : 0n;
+  let swapAmount: bigint | null = null;
+  let swapInputError = "";
+  if (swapText.trim()) {
+    try {
+      swapAmount = parseAmount(swapText, dec);
+      if (swapAmount === 0n) swapInputError = "Сумма должна быть больше нуля";
+      else if (swapAmount > maxSwap) swapInputError = `Контракт разрешает не больше 50% ${p.symbolA} за раз: ${A(maxSwap)}`;
+    } catch (e: any) {
+      swapInputError = e.message;
+    }
+  }
+  useEffect(() => {
+    setQuoteError("");
+    if (!market || swapAmount === null || swapInputError) {
+      setQuote(null);
+      return;
+    }
+    const id = ++quoteId.current;
+    const t = setTimeout(() => {
+      market
+        .quoteSwap(swapAmount!, true)
+        .then((q) => id === quoteId.current && setQuote(q))
+        .catch((e) => id === quoteId.current && setQuoteError(describeError(e)));
+    }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [market, swapText, v?.vaultA, v?.price]);
+  const freshQuote = quote && swapAmount !== null && quote.amountIn === swapAmount ? quote : null;
+
+  // План позиции — только при смене ширины или балансов (иначе кнопка мигает на каждом опросе)
+  const hasPosition = !!v?.position;
+  useEffect(() => {
+    setPlanError("");
+    if (!market || !v || hasPosition || v.vaultB === 0n) {
+      setPlan(null);
+      return;
+    }
+    let alive = true;
+    market
+      .planPosition(width)
+      .then((pl) => alive && setPlan(pl))
+      .catch((e) => alive && (setPlan(null), setPlanError(describeError(e))));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [market, width, v?.vaultA, v?.vaultB, hasPosition]);
+
+  useEffect(() => {
+    if (v && !v.inMarket && v.vaultB === 0n) setClosedOnce(false);
+  }, [v]);
+
+  const w = p.wallet;
+  const act = (okText: string, pending: string, send: (m: Market) => Promise<string>) => () =>
+    market && p.run(okText, () => send(market), pending);
+
+  // Какой шаг сейчас
+  let current = 0;
+  if (v) {
+    if (v.position) current = 3;
+    else if (v.vaultB > 0n || v.inMarket) current = closedOnce ? 6 : 2;
+    else if (v.vaultA > 0n) current = 1;
+  }
+  const st = (n: number, available: boolean, done: boolean): StepState =>
+    done ? "done" : n === current ? "current" : available ? "open" : "locked";
+
+  const swapDone = !!v && (v.vaultB > 0n || !!v.position);
+  const posAvail = !!v && !v.position && v.vaultB > 0n;
+  const posDone = !!v?.position || closedOnce;
+  const exitAvail = !!v && !v.position && (v.inMarket || v.vaultB > 0n);
+
+  return (
+    <section className="card">
+      <div className="card-head">
+        <div>
+          <h2>Управление рынком</h2>
+          <p className="sub">Только админ vault. Каждый шаг — транзакция программы clmm_vault, которая через CPI вызывает Raydium.</p>
+        </div>
+        <span className="pill admin"><span className="dot" />Админ</span>
+      </div>
+
+      {!p.hasMarket && <p className="note">Рынок не подключён: в vault-config.json нет пула (npm run setup-market).</p>}
+      {p.hasMarket && !v && (p.marketError ? <p className="note bad">{p.marketError}</p> : <div className="skeleton" />)}
+
+      {v && (
+        <ol className="steps">
+          <Step
+            n={1}
+            title={`Swap ${p.symbolA} → ${p.symbolB}`}
+            tech="swap(amount_in, min_out, a_to_b)"
+            state={st(1, !v.position && v.vaultA > 0n, swapDone && current !== 1)}
+            why={
+              v.vaultA === 0n && !v.position
+                ? "В vault нет токенов: сначала пользователи вносят депозит."
+                : v.position
+                  ? "Пока позиция открыта, swap не нужен."
+                  : "Часть токенов vault меняется в пуле на второй токен пары — для позиции нужны оба."
+            }
+          >
+            <form
+              className="action"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (freshQuote && !p.busy && market && (await p.run(`Swap: ${A(swapAmount!)} → ${B(freshQuote.amountOut)}`, () => market.swap(w, swapAmount!, true), `Swap ${A(swapAmount!)} через Raydium…`)))
+                  setSwapText("");
+              }}
+            >
+              <div className="field-label">
+                <span>Сколько {p.symbolA} обменять</span>
+                <button type="button" disabled={p.busy || maxSwap === 0n} onClick={() => setSwapText(formatAmount(maxSwap, dec))}>
+                  максимум 50%: {A(maxSwap)}
+                </button>
+              </div>
+              <div className="row">
+                <input inputMode="decimal" placeholder="0" value={swapText} onChange={(e) => setSwapText(e.target.value)} disabled={p.busy} aria-label="Сумма swap" />
+                <button type="submit" disabled={!freshQuote || p.busy}>Swap</button>
+              </div>
+              <div className={`breakdown ${swapInputError || quoteError ? "bad" : ""}`}>
+                {swapInputError || quoteError ? (
+                  swapInputError || quoteError
+                ) : freshQuote ? (
+                  <>
+                    <div className="r"><span>Получит vault</span><b>≈ {B(freshQuote.amountOut)}</b></div>
+                    <div className="r"><span>Минимум (slippage 1%)</span><b>{B(freshQuote.minAmountOut)}</b></div>
+                    <div className="r"><span>Влияние на цену</span><b>{freshQuote.priceImpact.toFixed(2)}%</b></div>
+                  </>
+                ) : swapAmount !== null ? (
+                  <span className="muted">Считаем котировку Raydium…</span>
+                ) : (
+                  <span className="muted">Котировку считает Raydium SDK по текущему состоянию пула. Больше 50% за раз контракт не даст (SwapTooLarge).</span>
+                )}
+              </div>
+            </form>
+          </Step>
+
+          <Step
+            n={2}
+            title="Открыть позицию в CLMM"
+            tech="open_position(tick_lower, tick_upper, …)"
+            state={st(2, posAvail, posDone && current !== 2)}
+            why={posAvail || current === 2 ? "Vault кладёт A и B в выбранный ценовой диапазон и зарабатывает комиссии, пока цена внутри." : v.position ? "Позиция уже открыта." : "Сначала шаг 1: нужны оба токена."}
+          >
+            <div className="row-wrap">
+              <span className="muted small">Диапазон вокруг текущей цены</span>
+              <div className="seg">
+                {WIDTHS.map((x) => (
+                  <button key={x} type="button" className={x === width ? "on" : ""} disabled={p.busy} onClick={() => setWidth(x)}>
+                    ±{x}%
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className={`breakdown ${planError ? "bad" : ""}`}>
+              {planError ? (
+                planError
+              ) : plan ? (
+                <>
+                  <div className="r"><span>Диапазон цены</span><b>{price(plan.priceLower)} – {price(plan.priceUpper)} {p.symbolB}</b></div>
+                  <div className="r"><span>В позицию</span><b>{A(plan.usesA)} + {B(plan.usesB)}</b></div>
+                </>
+              ) : (
+                <span className="muted">Считаем…</span>
+              )}
+            </div>
+            <button disabled={p.busy || !plan} onClick={act(`Позиция открыта (±${width}%)`, "Открываем позицию в Raydium…", (m) => m.openPosition(w, width))}>
+              Открыть позицию ±{width}%
+            </button>
+          </Step>
+
+          <Step
+            n={3}
+            title="Трейдеры торгуют в пуле"
+            tech="Raydium swap (кошелёк админа)"
+            state={st(3, !!v.position, false)}
+            why={v.position ? `Демо-трейдер меняет ${A(TRADE_AMOUNT)} туда и обратно — позиция vault получает долю комиссии 0.25%. Две подписи.` : "Нужна открытая позиция."}
+          >
+            <button disabled={p.busy} onClick={act("Трейдеры наторговали — позиция заработала комиссии", "Два swap трейдера в пуле…", (m) => m.simulateTraders(w, TRADE_AMOUNT))}>
+              Запустить торговлю
+            </button>
+          </Step>
+
+          <Step
+            n={4}
+            title="Собрать комиссии"
+            tech="collect_fees → total_fees_a/b"
+            state={st(4, !!v.position, false)}
+            why={v.position ? `Уже собрано: ${A(v.totalFeesA)} и ${B(v.totalFeesB)}. Ликвидность остаётся в пуле.` : "Нужна открытая позиция."}
+          >
+            <button disabled={p.busy} onClick={act("Комиссии собраны в vault", "Забираем комиссии позиции…", (m) => m.collectFees(w))}>
+              Собрать комиссии
+            </button>
+          </Step>
+
+          <Step
+            n={5}
+            title="Закрыть позицию"
+            tech="close_position"
+            state={st(5, !!v.position, closedOnce)}
+            why={v.position ? "Ликвидность и комиссии возвращаются в vault, рента NFT — админу." : "Нечего закрывать."}
+          >
+            <button
+              className="ghost"
+              disabled={p.busy}
+              onClick={async () => {
+                if (market && (await p.run("Позиция закрыта, токены вернулись в vault", () => market.closePosition(w), "Закрываем позицию…"))) setClosedOnce(true);
+              }}
+            >
+              Закрыть позицию
+            </button>
+          </Step>
+
+          <Step
+            n={6}
+            title="Выйти из рынка"
+            tech="swap(all B → A) + sync_vault — одна транзакция"
+            state={st(6, exitAvail, false)}
+            why={
+              exitAvail
+                ? `Весь ${p.symbolB} меняется обратно, sync_vault пересчитывает total_tokens по реальному балансу. Пользователи снова вносят и выводят.`
+                : v.position
+                  ? "Сначала закройте позицию."
+                  : "Vault и так не в рынке."
+            }
+          >
+            <button className="primary" disabled={p.busy} onClick={act("Vault вышел из рынка, цена share пересчитана", "Swap всего B → A и sync_vault…", (m) => m.exitMarket(w))}>
+              Вернуть деньги в vault
+            </button>
+          </Step>
+        </ol>
+      )}
+
+      <div className="row-wrap" style={{ marginTop: 16 }}>
+        <span className="muted small">
+          Пауза: выключает депозиты и новые карточки, вывод остаётся. <span className="tech">set_paused</span>
+        </span>
+        <span className="spacer" />
+        <button
+          className={p.vault.paused ? "" : "danger"}
+          disabled={p.busy}
+          onClick={() =>
+            p.run(p.vault.paused ? "Пауза снята" : "Vault на паузе", () => p.setPaused(!p.vault.paused), p.vault.paused ? "Снимаем паузу…" : "Ставим паузу…")
+          }
+        >
+          {p.vault.paused ? "Снять паузу" : "Поставить на паузу"}
+        </button>
+      </div>
+    </section>
+  );
+}
