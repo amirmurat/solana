@@ -55,7 +55,7 @@ export function describeError(err: any): string {
   // SPL Token: custom program error 0x1 = InsufficientFunds
   if (/custom program error: 0x1\b/.test(text)) return "Не хватает токенов на балансе.";
   if (/too many requests|rate limit|\b429\b/i.test(text)) {
-    return "Публичный devnet RPC упёрся в лимит запросов (429). Подождите 10–20 секунд и повторите; для демо лучше свой RPC (VITE_RPC_URL в app/.env.local).";
+    return "Сеть devnet сейчас перегружена (лимит запросов). Подождите 10–20 секунд и повторите.";
   }
   if (/blockhash not found|block height exceeded/i.test(text)) return "Транзакция не успела пройти. Попробуйте ещё раз.";
   if (err?.name === "TokenAccountNotFoundError") {

@@ -43,9 +43,11 @@ export default function App() {
     return id;
   };
 
-  const refresh = useCallback(async () => {
+  const retryTimer = useRef<ReturnType<typeof setTimeout>>();
+  const refresh = useCallback(async (attempt = 0): Promise<void> => {
     const client = vaultClient;
     if (!client) return;
+    clearTimeout(retryTimer.current);
     const id = ++requestId.current;
     const w = walletRef.current;
     // медленный ответ для кошелька A не должен перезаписать данные кошелька B
@@ -57,9 +59,17 @@ export default function App() {
       setUser(u);
       setLoadError("");
     } catch (e) {
-      if (!stale()) setLoadError(describeError(e));
+      if (stale()) return;
+      const text = describeError(e);
+      // Публичный devnet часто отвечает 429: повторяем сами (3 → 6 → 12 → 20 с), старые данные не стираем
+      if (/429|лимит/i.test(text)) {
+        const delay = Math.min(20_000, 3000 * 2 ** attempt);
+        setLoadError(`Сеть devnet перегружена — пробуем снова через ${Math.round(delay / 1000)} с.`);
+        retryTimer.current = setTimeout(() => refresh(attempt + 1), delay);
+      } else setLoadError(text);
     }
   }, []);
+  useEffect(() => () => clearTimeout(retryTimer.current), []);
 
   useEffect(() => {
     setUser(null);
@@ -163,7 +173,7 @@ export default function App() {
           {wallet ? (
             <>
               <span className="chip">
-                Роль: <b>{isAdmin ? "админ" : "пользователь"}</b>
+                Роль: <b>{vault === undefined ? "определяем…" : isAdmin ? "админ" : "пользователь"}</b>
               </span>
               <button
                 className="secondary"

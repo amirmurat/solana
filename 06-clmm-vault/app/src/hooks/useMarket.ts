@@ -34,16 +34,24 @@ export function useMarket(cfg: MarketConfig | null, version: number) {
   useEffect(() => {
     if (!market) return;
     let alive = true;
-    const load = () =>
+    let retry: ReturnType<typeof setTimeout>;
+    const load = (attempt = 0) =>
       market
         .load()
         .then((v) => alive && (setView(v), setError("")))
-        .catch((e) => alive && setError(describeError(e)));
+        .catch((e) => {
+          if (!alive) return;
+          const text = describeError(e);
+          // 429 публичного devnet — повторяем сами, не показывая ошибку, пока есть старые данные
+          if (/429|лимит/i.test(text) && attempt < 5) retry = setTimeout(() => load(attempt + 1), 4000 * (attempt + 1));
+          else setError(text);
+        });
     load();
-    const t = setInterval(load, 30_000);
+    const t = setInterval(() => load(), 30_000);
     return () => {
       alive = false;
       clearInterval(t);
+      clearTimeout(retry);
     };
   }, [market, version]);
 
