@@ -6,3 +6,6 @@ target/
 
 /node_modules
 pool-localnet.json
+
+# Superdesign: контекст и черновики дизайна (не код проекта)
+app/.superdesign/

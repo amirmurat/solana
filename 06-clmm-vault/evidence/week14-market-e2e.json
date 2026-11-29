@@ -1,0 +1,80 @@
+{
+  "cluster": "devnet",
+  "date": "2026-11-29T08:40:19.043Z",
+  "programId": "AYsH3fYagZsPtJYGJs2jZyoPY7yP5ncTToEaFMKSCxZo",
+  "tokenMint": "iddd18Muj3Gena41KrUkXtYWpwVsmnyi8m4xPPMhCZ6",
+  "tokenMintB": "JAjkDGVYR4Cy9Zv5VqrNPhjFrZLogUX3wXXEePpfELBy",
+  "poolId": "5TEEfrRgDGrC3Yq7feyTYvhbQM8LXexXuJnfiG1Ebdtf",
+  "vault": "7svsmN1gZstxWMRpWkQfDusrsKVgEWxZ4EZq3Guk2J4G",
+  "user": "65TuA13nxCxQTiWuyd5hMFXdw4PRithEDcr94Rn55D5W",
+  "signer": "Keypair (headless, тот же lib/client.ts и lib/market.ts, что у кнопок сайта)",
+  "steps": [
+    {
+      "step": "faucet (100 TOKEN_A, 0.03 SOL)",
+      "signature": "2CD5sR8zDYcGaUjDp6Sad6aA7XED53bAJHM6Spj63osAoiadEfaEcPbySaMAcDYN7peQMpWQUGhWSE5TmHqjNh38",
+      "explorer": "https://explorer.solana.com/tx/2CD5sR8zDYcGaUjDp6Sad6aA7XED53bAJHM6Spj63osAoiadEfaEcPbySaMAcDYN7peQMpWQUGhWSE5TmHqjNh38?cluster=devnet"
+    },
+    {
+      "step": "create_user_card",
+      "signature": "2vq1aHfEtQjUwKiTuabfpbqhbmTXY8h9TZCd4dZ8TydZ1tZNKXVUpGZyDpKDkHMnScEdEGr2NtSdJ5ryFLpf5tpS",
+      "explorer": "https://explorer.solana.com/tx/2vq1aHfEtQjUwKiTuabfpbqhbmTXY8h9TZCd4dZ8TydZ1tZNKXVUpGZyDpKDkHMnScEdEGr2NtSdJ5ryFLpf5tpS?cluster=devnet"
+    },
+    {
+      "step": "deposit 100 TOKEN_A",
+      "signature": "4pFPPLUJZ4Dm4S9adUWktJWnMgAXpdbhYSUZZFbkfSmR82Gw4yLSYBqJaFKG8uX5ydEKmm6NVxFZiUNQtrbCVCQu",
+      "explorer": "https://explorer.solana.com/tx/4pFPPLUJZ4Dm4S9adUWktJWnMgAXpdbhYSUZZFbkfSmR82Gw4yLSYBqJaFKG8uX5ydEKmm6NVxFZiUNQtrbCVCQu?cluster=devnet"
+    },
+    {
+      "step": "swap 40 TOKEN_A → TOKEN_B",
+      "signature": "3MYi3PSn5cP9sJTeSi49hDagfzY4yYsJY4k6jS2ZUeBH2rTBpGAN9TSVqJ35ftGCGkUsMVz1eKkvUdoHiKyp7Cad",
+      "explorer": "https://explorer.solana.com/tx/3MYi3PSn5cP9sJTeSi49hDagfzY4yYsJY4k6jS2ZUeBH2rTBpGAN9TSVqJ35ftGCGkUsMVz1eKkvUdoHiKyp7Cad?cluster=devnet",
+      "note": "котировка 39853267, минимум 39454734"
+    },
+    {
+      "step": "open_position ±20%",
+      "signature": "QL4u4aXg4zyCyuUeozXhq5qd1WEkGwQTHBC2KuuYzVgJjUFKoSfDDgxxHAaq5FRFjbLgDZcp9RTxAYWB6qHUEyD",
+      "explorer": "https://explorer.solana.com/tx/QL4u4aXg4zyCyuUeozXhq5qd1WEkGwQTHBC2KuuYzVgJjUFKoSfDDgxxHAaq5FRFjbLgDZcp9RTxAYWB6qHUEyD?cluster=devnet"
+    },
+    {
+      "step": "трейдеры: 1000 A→B и 1000 B→A (кошелёк админа)",
+      "signature": "4M1turUzCyYztswcCKvtMqJjCrxNuQySybJ7uR3WqfSdb3frKhhBcHWaeYCqej4sYE1MLQoWRmfYckPW6mS5aAhs",
+      "explorer": "https://explorer.solana.com/tx/4M1turUzCyYztswcCKvtMqJjCrxNuQySybJ7uR3WqfSdb3frKhhBcHWaeYCqej4sYE1MLQoWRmfYckPW6mS5aAhs?cluster=devnet"
+    },
+    {
+      "step": "collect_fees",
+      "signature": "5SUZgp12KuNkQT1gs4N4cjUrkp7LVuvvgwmPMppYsKsdMKiJRgAoFMmfQhnb5kgHiECV8T33nzvurxk7hUckLjDW",
+      "explorer": "https://explorer.solana.com/tx/5SUZgp12KuNkQT1gs4N4cjUrkp7LVuvvgwmPMppYsKsdMKiJRgAoFMmfQhnb5kgHiECV8T33nzvurxk7hUckLjDW?cluster=devnet"
+    },
+    {
+      "step": "close_position",
+      "signature": "Qjjk5sRSg84V8ge4pDEJnMYsX24qRye5QJta6H8WgT8M6JBWAr24yFAn95v6XhMebjRpjCmKgbrbDXMHeW8WjST",
+      "explorer": "https://explorer.solana.com/tx/Qjjk5sRSg84V8ge4pDEJnMYsX24qRye5QJta6H8WgT8M6JBWAr24yFAn95v6XhMebjRpjCmKgbrbDXMHeW8WjST?cluster=devnet"
+    },
+    {
+      "step": "swap всё B→A + sync_vault (одна транзакция)",
+      "signature": "3ovBQDj7K51vbL5Jm7GFVRjLKQveDUirCA3ZjDuE1FxVYKzwUb5JbVffDkiPuFiKpFbsJ8wuXQhLj1xoW5yz8SZb",
+      "explorer": "https://explorer.solana.com/tx/3ovBQDj7K51vbL5Jm7GFVRjLKQveDUirCA3ZjDuE1FxVYKzwUb5JbVffDkiPuFiKpFbsJ8wuXQhLj1xoW5yz8SZb?cluster=devnet"
+    },
+    {
+      "step": "withdraw_all",
+      "signature": "24PHH75UcqcSpoCgC4uqdC8iVB5iJqSNdcfy7kK5hEgNfF8mYz1dhYJGdvRTC1hRzwdDxS76zYtzbQsWsjeTW5HA",
+      "explorer": "https://explorer.solana.com/tx/24PHH75UcqcSpoCgC4uqdC8iVB5iJqSNdcfy7kK5hEgNfF8mYz1dhYJGdvRTC1hRzwdDxS76zYtzbQsWsjeTW5HA?cluster=devnet",
+      "note": "получено 98772975 (внесено 99000000 после комиссии 1%)"
+    }
+  ],
+  "rejectedAsExpected": [
+    {
+      "action": "swap > 50% TOKEN_A",
+      "error": "SwapTooLarge"
+    },
+    {
+      "action": "deposit пока vault в рынке",
+      "error": "InMarket"
+    }
+  ],
+  "fees": {
+    "totalFeesA": "22378",
+    "totalFeesB": "22378"
+  },
+  "userReceived": "98772975"
+}

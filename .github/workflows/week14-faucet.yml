@@ -1,0 +1,53 @@
+name: Week 14 faucet (TOKEN_A to a devnet wallet)
+# npm run faucet -- <address> [amount] от имени админа демо-vault (DEVNET_CI_KEYPAIR = mint authority TOKEN_A).
+# Запуск: Actions → Week 14 faucet → Run workflow, или
+#   gh workflow run week14-faucet.yml --ref week14-web-ui -f address=<адрес Phantom>
+# Push этого файла только регистрирует workflow и печатает баланс админа (без перевода).
+on:
+  workflow_dispatch:
+    inputs:
+      address:
+        description: Devnet wallet address (Phantom)
+        required: true
+      amount:
+        description: TOKEN_A amount
+        default: '1000'
+      sol:
+        description: SOL to send (empty = 0.02 only if the wallet has < 0.01; max 2)
+        default: ''
+  push:
+    branches: [week14-web-ui]
+    paths: ['.github/workflows/week14-faucet.yml']
+permissions:
+  contents: read
+concurrency: week14-devnet
+jobs:
+  faucet:
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: 06-clmm-vault
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Admin wallet from DEVNET_CI_KEYPAIR (throwaway, Devnet only)
+        env:
+          KEY: ${{ secrets.DEVNET_CI_KEYPAIR }}
+        run: |
+          if [ -z "$KEY" ]; then echo "Secret DEVNET_CI_KEYPAIR is not set"; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/w"
+          printf '%s' "$KEY" > "$RUNNER_TEMP/w/ci.json"
+          echo "ANCHOR_WALLET=$RUNNER_TEMP/w/ci.json" >> "$GITHUB_ENV"
+      - name: Faucet
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ADDRESS: ${{ inputs.address }}
+          AMOUNT: ${{ inputs.amount }}
+          SOL: ${{ inputs.sol }}
+        run: npm run faucet -- "$ADDRESS" "$AMOUNT" $SOL
+      - name: Cleanup
+        if: always()
+        run: rm -f "$RUNNER_TEMP/w/ci.json"
